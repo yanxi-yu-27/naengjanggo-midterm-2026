@@ -17,3 +17,5 @@
 가상 스토어와 알리기 계획은 [08-virtual-store.png](08-virtual-store.png)에 있다. 발표 슬라이드 8에서 내보낸 이미지다.
 
 최신 Android Profile APK에서 추천 화면의 ‘오늘의 한 줄 추천’을 열었다. [준비 안내](09-daily-tip-loading.png) 뒤 [AI 사전 생성 표시와 문장](10-daily-tip-result.png)을 확인했고, 닫으면 추천 목록으로 돌아왔다. Flutter 위젯 테스트는 로딩, 결과, 오류, 다시 시도, 빈 상태를 확인한다.
+
+가상 스토어와 앱 캡처에 표시된 레시피 사진은 학생이 ChatGPT로 생성한 이미지다.

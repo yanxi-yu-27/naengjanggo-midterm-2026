@@ -152,6 +152,11 @@ class RecipeDetailSheet extends StatelessWidget {
                               .clamp(150.0, 280.0),
                         ), // C-2 P04 P08
                         const SizedBox(height: 12),
+                        if (recipe.imageAsset != null)
+                          Text(
+                            '이미지: ChatGPT 생성',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                         Text('예상 조리 시간: ${recipe.time}'), // C-2 P04
                         const SizedBox(height: 20),
                         Text(

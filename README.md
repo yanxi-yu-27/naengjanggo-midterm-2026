@@ -106,5 +106,5 @@ flutter build web
 - [교수자 기말 가이드 v2.3](https://github.com/hongsw/gai3008-final-starter/blob/main/docs/learn/lectures/W15-final-guide-v2.3.pdf), [제출 체크리스트](https://github.com/hongsw/gai3008-final-starter/blob/main/docs/guide/submission-checklist.md), [16주 출시·홍보 자료](https://github.com/hongsw/gai3008-final-starter/blob/main/docs/learn/lectures/W16-launch-aso-deeplink.md)
 - [Flutter](https://docs.flutter.dev/), [Provider](https://pub.dev/packages/provider), [json-server 0.17.4](https://github.com/typicode/json-server/tree/v0.17.4)
 - Codex 사용 범위와 판단 근거는 [AI 협업 기록](docs/ai-collaboration.md)에 있다. 학생이 직접 확인한 판단과 추가 확인 사항을 구분한다.
-- 과제용 작업본이다. 제3자 자료의 원출처와 이용 조건 확인 전에는 기존 사진·템플릿 자료에 새 공개 라이선스를 부여하지 않는다. 중간 버전의 설명은 Git의 기준 커밋 `5876a37`에서 확인할 수 있다.
+- 김치볶음밥, 계란볶음밥, 두부계란국 이미지는 학생이 ChatGPT로 생성했다. 앱의 레시피 상세에 생성 출처를 표시했다. [OpenAI 이용약관](https://openai.com/policies/terms-of-use/) 참조. 중간 버전의 설명은 Git의 기준 커밋 `5876a37`에서 확인할 수 있다.
 - [기말 요구사항과 증거](docs/final-compliance.md) · [11–15주 포트폴리오 기록지](docs/portfolio-11-15.md)
