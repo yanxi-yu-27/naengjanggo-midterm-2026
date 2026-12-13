@@ -1,0 +1,40 @@
+{
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/items",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/items",
+      "status": 201
+    },
+    {
+      "method": "PATCH",
+      "path": "/items/7",
+      "status": 200
+    }
+  ],
+  "posted": {
+    "title": "당근",
+    "subtitle": "",
+    "image": "",
+    "tags": [],
+    "id": 7
+  },
+  "patched": {
+    "title": "당근",
+    "subtitle": "2 carrots",
+    "image": "",
+    "tags": [],
+    "id": 7
+  },
+  "readback": {
+    "title": "당근",
+    "subtitle": "2 carrots",
+    "image": "",
+    "tags": [],
+    "id": 7
+  }
+}

@@ -102,7 +102,7 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(sheet, findsNothing);
-      expect(find.text('AI 추천 레시피'), findsOneWidget);
+      expect(find.text('추천 레시피'), findsOneWidget);
       expect(list.position.pixels, closeTo(offset, .01));
     }
   });
@@ -151,7 +151,7 @@ void main() {
     await tester.tap(find.widgetWithText(ChoiceChip, '계란'));
     await tester.tap(find.widgetWithText(ChoiceChip, '밥'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('AI 레시피 추천받기'));
+    await tester.tap(find.text('레시피 추천받기'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('김치볶음밥'));
     await tester.pumpAndSettle();

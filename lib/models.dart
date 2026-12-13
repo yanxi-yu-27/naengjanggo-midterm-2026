@@ -113,3 +113,6 @@ class Recipe {
     _ => null,
   };
 }
+
+/// 직접 입력한 재료도 앞뒤 공백이나 영문 대소문자에 관계없이 비교한다.
+String ingredientKey(String name) => name.trim().toLowerCase();

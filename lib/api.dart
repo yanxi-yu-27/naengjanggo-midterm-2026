@@ -1,15 +1,3 @@
-// 데이터 가져오기 — GET만 쓴다 (중간고사 안내 5장: POST/PUT/DELETE·저장은 감점)
-// 화면 코드는 이 파일의 fetchItems() / fetchNotes()만 부른다. (관심사 분리)
-//
-// 서버 주소 (코드 수정 없이 실행할 때 바꾼다):
-//   기본값  Android 에뮬레이터 → http://10.0.2.2:3000   그 외(Chrome·macOS·iOS 시뮬레이터) → http://localhost:3000
-//   실기기  flutter run --dart-define=API_BASE=http://192.168.0.10:3000   (같은 Wi-Fi의 PC IP)
-//   배포    flutter build web --dart-define=API_BASE=https://<프로젝트>.vercel.app/api   (가산점)
-//
-// 발표·데모용 상태 스위치 (로딩·오류·빈 상태를 눈으로 보여 주기):
-//   --dart-define=DEMO_STATE=loading → 3초 늦게 응답 (로딩 상태)
-//   --dart-define=DEMO_STATE=error   → 항상 실패 (오류 상태 + 다시 시도)
-//   --dart-define=DEMO_STATE=empty   → 빈 목록 (빈 상태)
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -70,8 +58,6 @@ Future<List<Object?>> _getList(String path) async {
   return decoded;
 }
 
-// TODO: db.json의 최상위 키 이름을 바꾸면 아래 경로('items', 'notes')도 같이 바꾼다.
-
 /// A 목록 화면: GET /items
 Future<List<Item>> fetchItems() async {
   final list = await _getList('items');
@@ -88,10 +74,62 @@ Future<List<Note>> fetchNotes(int itemId) async {
 typedef ItemsLoader = Future<List<Item>> Function();
 typedef NotesLoader = Future<List<Note>> Function(int itemId);
 
-/// GET /recipes — 선택 재료와 관계없이 같은 예시 목록을 읽는다. 추천 계산 없음.
+/// GET /recipes — 화면에서 선택한 재료와 비교할 예시 레시피를 읽는다.
 Future<List<Recipe>> fetchRecipes() async {
   final list = await _getList('recipes');
   return list.map(Recipe.fromJson).nonNulls.toList();
 }
 
 typedef RecipesLoader = Future<List<Recipe>> Function();
+
+/// 새 재료는 POST, 기존 재료는 PATCH로 저장한다.
+Future<Item> saveItem({
+  int? id,
+  required String title,
+  required String subtitle,
+}) async {
+  final uri = Uri.parse(id == null ? '$apiBase/items' : '$apiBase/items/$id');
+  const headers = {'Content-Type': 'application/json; charset=UTF-8'};
+  final body = jsonEncode({
+    'title': title,
+    'subtitle': subtitle,
+    if (id == null) 'image': '',
+    if (id == null) 'tags': <String>[],
+  });
+  final http.Response response;
+  try {
+    final request = id == null
+        ? http.post(uri, headers: headers, body: body)
+        : http.patch(uri, headers: headers, body: body);
+    response = await request.timeout(const Duration(seconds: 5));
+  } on Exception {
+    throw const ApiException('서버에 연결하지 못했습니다. 저장 여부를 목록에서 확인해 주세요.');
+  }
+  if (response.statusCode != (id == null ? 201 : 200)) {
+    throw ApiException('저장에 실패했습니다 (HTTP ${response.statusCode}).');
+  }
+  try {
+    final item = Item.fromJson(jsonDecode(utf8.decode(response.bodyBytes)));
+    if (item != null) return item;
+  } on FormatException {
+    // 저장 응답이 손상되면 서버 목록으로 확인할 수 있도록 안내한다.
+  }
+  throw const ApiException('저장 응답을 읽을 수 없습니다. 목록에서 확인해 주세요.');
+}
+
+/// 재료를 삭제한다. 이미 없는 항목도 삭제된 상태로 처리한다.
+Future<void> deleteItem(int id) async {
+  final http.Response response;
+  try {
+    response = await http
+        .delete(Uri.parse('$apiBase/items/$id'))
+        .timeout(const Duration(seconds: 5));
+  } on Exception {
+    throw const ApiException('서버에 연결하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.');
+  }
+  if (response.statusCode != 200 &&
+      response.statusCode != 204 &&
+      response.statusCode != 404) {
+    throw ApiException('삭제에 실패했습니다 (HTTP ${response.statusCode}).');
+  }
+}

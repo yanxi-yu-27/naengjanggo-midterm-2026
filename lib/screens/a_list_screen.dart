@@ -1,19 +1,13 @@
-// 화면 A: 내 냉장고 V2 색상 — GET /items, 표시용 다중 선택만 구현.
-// 디자인 가이드 대응표 (docs/디자인가이드.md와 동일)
-// 번호 | Flutter 위젯명                 | 비즈니스 명칭       | 원칙
-// A-1 | AppBar                          | 냉장고 털기         | P04
-// A-2 | Text + Wrap + ChoiceChip        | 재료 선택           | P04 · P08
-// A-3 | Text + FilledButton             | 선택 요약·추천      | P01 · P04
-// A-4 | LoadingView                     | 불러오는 중 표시    | P01
-// A-5 | ErrorView + FilledButton        | 오류 안내·다시 시도 | P09
-// A-6 | EmptyView                       | 빈 재료 안내        | P01
-// 추천 버튼: 선택한 재료를 전달하고 B 추천 목록으로 push한다. C는 아직 연결하지 않는다.
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../api.dart';
 import '../models.dart';
 import '../widgets.dart';
+import '../fridge_store.dart';
 import 'b_detail_screen.dart';
+import 'ingredient_screens.dart';
+import 'dark_pattern_screen.dart';
 
 const wideBreakpoint = 600.0;
 const _cream = Color(0xFFFFF8F7);
@@ -46,6 +40,24 @@ class ListScreen extends StatefulWidget {
 class _ListScreenState extends State<ListScreen> {
   late Future<List<Item>> _future = widget.load();
   final Set<int> _selectedIds = {};
+  final FridgeStore _store = FridgeStore();
+
+  @override
+  void dispose() {
+    _store.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openIngredient(Widget screen) async {
+    final removedId = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        builder: (_) =>
+            ChangeNotifierProvider.value(value: _store, child: screen),
+      ),
+    );
+    if (!mounted || removedId == null) return;
+    setState(() => _selectedIds.remove(removedId));
+  }
 
   // STATE: 선택한 재료 ID → A-2 선택 표시, A-3 선택 개수·버튼 활성화 (임시 UI)
   void _toggle(int id) {
@@ -57,12 +69,13 @@ class _ListScreenState extends State<ListScreen> {
   void _retry() {
     setState(() {
       _selectedIds.clear();
+      _store.clearChanges();
       _future = widget.load();
     });
   }
 
   Future<void> _openRecommendations() async {
-    final items = await _future;
+    final items = _store.withSaved(await _future);
     if (!mounted) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -112,6 +125,22 @@ class _ListScreenState extends State<ListScreen> {
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           centerTitle: true,
+          actions: [
+            IconButton(
+              tooltip: '재료 추가',
+              onPressed: () => _openIngredient(const IngredientForm()),
+              icon: const Icon(Icons.add),
+            ),
+            PopupMenuButton<String>(
+              tooltip: '앱 메뉴',
+              onSelected: (_) => Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => const DarkPatternScreen()),
+              ),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'dark-pattern', child: Text('다크패턴 예시 비교')),
+              ],
+            ),
+          ],
           title: const Text(
             '냉장고 털기',
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
@@ -166,77 +195,109 @@ class _ListScreenState extends State<ListScreen> {
                               ),
                             ), // A-2 P08
                             const SizedBox(height: 36),
-                            FutureBuilder<List<Item>>(
-                              future: _future,
-                              builder: (context, snap) {
-                                if (snap.connectionState !=
-                                    ConnectionState.done) {
-                                  return const LoadingView(
-                                    label: '재료를 불러오는 중…',
-                                  ); // A-4 P01
-                                }
-                                if (snap.hasError) {
-                                  return ErrorView(
-                                    title: '재료를 불러오지 못했습니다.',
-                                    message: '${snap.error}',
-                                    onRetry: _retry,
-                                  ); // A-5 P09
-                                }
-                                final items = snap.data ?? const <Item>[];
-                                if (items.isEmpty) {
-                                  return const EmptyView(
-                                    message: '아직 등록된 재료가 없습니다.',
-                                  ); // A-6 P01
-                                }
-                                return Wrap(
-                                  spacing: 12,
-                                  runSpacing: 12,
-                                  children: [
-                                    for (final item in items)
-                                      ChoiceChip(
-                                        label: Text(item.title),
-                                        selected: _selectedIds.contains(
-                                          item.id,
+                            ListenableBuilder(
+                              listenable: _store,
+                              builder: (context, _) => FutureBuilder<List<Item>>(
+                                future: _future,
+                                builder: (context, snap) {
+                                  if (snap.connectionState !=
+                                      ConnectionState.done) {
+                                    return const LoadingView(
+                                      label: '재료를 불러오는 중…',
+                                    ); // A-4 P01
+                                  }
+                                  if (snap.hasError) {
+                                    return ErrorView(
+                                      title: '재료를 불러오지 못했습니다.',
+                                      message: '${snap.error}',
+                                      onRetry: _retry,
+                                    ); // A-5 P09
+                                  }
+                                  final items = _store.withSaved(
+                                    snap.data ?? const <Item>[],
+                                  );
+                                  if (items.isEmpty) {
+                                    return const EmptyView(
+                                      message: '아직 등록된 재료가 없습니다.',
+                                    ); // A-6 P01
+                                  }
+                                  return Wrap(
+                                    spacing: 12,
+                                    runSpacing: 12,
+                                    children: [
+                                      for (final item in items)
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Flexible(
+                                              child: ChoiceChip(
+                                                label: Text(
+                                                  item.title,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                                selected: _selectedIds.contains(
+                                                  item.id,
+                                                ),
+                                                onSelected: (_) =>
+                                                    _toggle(item.id),
+                                                showCheckmark: true,
+                                                // 따뜻한 분홍 상태색으로 기본 보라색 효과를 대체한다.
+                                                color:
+                                                    WidgetStateProperty.resolveWith(
+                                                      (states) {
+                                                        if (states.contains(
+                                                          WidgetState.selected,
+                                                        )) {
+                                                          return _pink;
+                                                        }
+                                                        return Colors.white;
+                                                      },
+                                                    ),
+                                                checkmarkColor: _accent,
+                                                selectedColor: _pink,
+                                                backgroundColor: Colors.white,
+                                                labelStyle: const TextStyle(
+                                                  color: _ink,
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 16,
+                                                      vertical: 12,
+                                                    ),
+                                                side: BorderSide(
+                                                  color:
+                                                      _selectedIds.contains(
+                                                        item.id,
+                                                      )
+                                                      ? _accent
+                                                      : _mutedPink,
+                                                ),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(18),
+                                                ),
+                                              ),
+                                            ),
+                                            IconButton(
+                                              tooltip: '${item.title} 상세',
+                                              icon: const Icon(
+                                                Icons.info_outline,
+                                                size: 19,
+                                              ),
+                                              onPressed: () => _openIngredient(
+                                                IngredientDetail(item: item),
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                        onSelected: (_) => _toggle(item.id),
-                                        showCheckmark: true,
-                                        // 따뜻한 분홍 상태색으로 기본 보라색 효과를 대체한다.
-                                        color: WidgetStateProperty.resolveWith((
-                                          states,
-                                        ) {
-                                          if (states.contains(
-                                            WidgetState.selected,
-                                          )) {
-                                            return _pink;
-                                          }
-                                          return Colors.white;
-                                        }),
-                                        checkmarkColor: _accent,
-                                        selectedColor: _pink,
-                                        backgroundColor: Colors.white,
-                                        labelStyle: const TextStyle(
-                                          color: _ink,
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 16,
-                                          vertical: 12,
-                                        ),
-                                        side: BorderSide(
-                                          color: _selectedIds.contains(item.id)
-                                              ? _accent
-                                              : _mutedPink,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            18,
-                                          ),
-                                        ),
-                                      ), // A-2 P04 P08
-                                  ],
-                                );
-                              },
+                                    ],
+                                  );
+                                },
+                              ),
                             ),
                             const SizedBox(height: 40),
                             const Spacer(),
@@ -275,7 +336,7 @@ class _ListScreenState extends State<ListScreen> {
                                 ),
                               ),
                               child: const Text(
-                                'AI 레시피 추천받기',
+                                '레시피 추천받기',
                                 textAlign: TextAlign.center,
                               ),
                             ), // A-3 P04

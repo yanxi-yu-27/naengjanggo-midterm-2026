@@ -1,4 +1,4 @@
-// 화면 B: AI 추천 레시피 — GET /recipes, 미리 정한 예시만 표시.
+// 화면 B: GET /recipes의 예시 레시피를 선택 재료 일치율로 정렬한다.
 // 디자인 가이드 대응표 (docs/디자인가이드.md)
 // B-1 | AppBar + BackButton | 추천 목록 제목·뒤로 | P03 · P04
 // B-2 | Wrap(Chip) | 선택한 재료 | P06
@@ -13,6 +13,7 @@ import '../api.dart';
 import '../models.dart';
 import '../widgets.dart';
 import 'c_result_sheet.dart';
+import 'daily_tip_dialog.dart';
 
 const _background = Color(0xFFFFF8F9);
 const _accent = Color(0xFFD55B82);
@@ -49,6 +50,20 @@ class _RecipeRecommendationScreenState
     RecipeDetailSheet.show(context, recipe, widget.selectedIngredients);
   }
 
+  List<Recipe> _rankRecipes(List<Recipe> recipes) {
+    final owned = widget.selectedIngredients.map(ingredientKey).toSet();
+    double score(Recipe recipe) {
+      final needed = recipe.ingredients.map(ingredientKey).toSet();
+      if (needed.isEmpty) return 0;
+      return needed.intersection(owned).length / needed.length;
+    }
+
+    return [...recipes]..sort((a, b) {
+      final byMatch = score(b).compareTo(score(a));
+      return byMatch == 0 ? a.id.compareTo(b.id) : byMatch;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -71,7 +86,25 @@ class _RecipeRecommendationScreenState
           backgroundColor: _background,
           foregroundColor: _text,
           surfaceTintColor: Colors.transparent,
-          title: const Text('AI 추천 레시피'),
+          title: const Text('추천 레시피'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                final bundle = DefaultAssetBundle.of(context);
+                final date = DateTime.now();
+                showDialog<void>(
+                  context: context,
+                  animationStyle: MediaQuery.disableAnimationsOf(context)
+                      ? AnimationStyle.noAnimation
+                      : null,
+                  builder: (_) => DailyTipDialog(
+                    load: () => loadDailyTip(bundle: bundle, date: date),
+                  ),
+                );
+              },
+              child: const Text('오늘의 한 줄 추천'),
+            ),
+          ],
         ), // B-1 P03 P04
         body: SafeArea(
           child: LayoutBuilder(
@@ -103,7 +136,7 @@ class _RecipeRecommendationScreenState
                       ), // B-2 P06
                       const SizedBox(height: 24),
                       const Text(
-                        '예시 추천 결과',
+                        '재료 매칭 결과',
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
@@ -111,7 +144,7 @@ class _RecipeRecommendationScreenState
                       ), // B-3 P01
                       const SizedBox(height: 8),
                       const Text(
-                        '선택한 재료와 관계없이 미리 준비한 레시피를 보여드려요. 실제 AI 추천은 아니에요.',
+                        '선택한 재료로 얼마나 만들기 쉬운지 비교해 보세요.',
                         style: TextStyle(height: 1.6),
                       ), // B-3 P10
                       const SizedBox(height: 24),
@@ -131,7 +164,9 @@ class _RecipeRecommendationScreenState
                               onRetry: _retry,
                             ); // B-6 P09
                           }
-                          final recipes = snapshot.data ?? const <Recipe>[];
+                          final recipes = _rankRecipes(
+                            snapshot.data ?? const <Recipe>[],
+                          );
                           if (recipes.isEmpty) {
                             return const EmptyView(
                               message: '아직 준비된 예시 레시피가 없습니다.',
@@ -181,10 +216,12 @@ class RecipeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     // STATE: A에서 전달한 선택 재료 → B-4 있는 재료 / 부족한 재료 표시
     // 이름 일치 여부만 비교한다. 추천 순서·점수·레시피 데이터는 바꾸지 않는다.
-    final available = selectedIngredients.toSet();
-    final owned = recipe.ingredients.where(available.contains).toList();
+    final available = selectedIngredients.map(ingredientKey).toSet();
+    final owned = recipe.ingredients
+        .where((name) => available.contains(ingredientKey(name)))
+        .toList();
     final missing = recipe.ingredients
-        .where((name) => !available.contains(name))
+        .where((name) => !available.contains(ingredientKey(name)))
         .toList();
     // mock의 기재 순서를 유지하며 앞의 두 개만 표시한다 (중요도 계산 없음).
     final missingSummary = missing.isEmpty

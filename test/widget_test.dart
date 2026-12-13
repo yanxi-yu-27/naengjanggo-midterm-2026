@@ -100,7 +100,7 @@ void main() {
     await tester.pumpAndSettle();
 
     FilledButton recommendation() => tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'AI 레시피 추천받기'),
+      find.widgetWithText(FilledButton, '레시피 추천받기'),
     );
     expect(recommendation().onPressed, isNull);
     expect(find.text('선택한 재료 0개'), findsOneWidget);
@@ -117,9 +117,9 @@ void main() {
       tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '밥')).selected,
       isTrue,
     );
-    await tester.tap(find.text('AI 레시피 추천받기'));
+    await tester.tap(find.text('레시피 추천받기'));
     await tester.pumpAndSettle();
-    expect(find.text('AI 추천 레시피'), findsOneWidget);
+    expect(find.text('추천 레시피'), findsOneWidget);
     expect(
       tester
           .widget<RecipeRecommendationScreen>(
@@ -163,7 +163,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(ChoiceChip), findsNWidgets(6));
-      await tester.ensureVisible(find.text('AI 레시피 추천받기'));
+      await tester.ensureVisible(find.text('레시피 추천받기'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(
@@ -192,7 +192,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls, 2);
     expect(find.byType(RecipeCard), findsNWidgets(3));
-    expect(find.text('예시 추천 결과'), findsOneWidget);
+    expect(find.text('재료 매칭 결과'), findsOneWidget);
     await tester.tap(find.text('김치볶음밥'));
     await tester.pumpAndSettle();
     expect(find.byType(RecipeDetailSheet), findsOneWidget);

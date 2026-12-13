@@ -51,6 +51,13 @@ class RecipeDetailSheet extends StatelessWidget {
     List<String> selectedIngredients,
   ) => showModalBottomSheet<void>(
     context: context,
+    // 선택한 카드 위에 상세가 올라오면 목록과 상세의 관계를 알 수 있다.
+    sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+        ? AnimationStyle.noAnimation
+        : const AnimationStyle(
+            duration: Duration(milliseconds: 300),
+            reverseDuration: Duration(milliseconds: 220),
+          ),
     isScrollControlled: true,
     useSafeArea: true,
     enableDrag: false,
@@ -74,10 +81,12 @@ class RecipeDetailSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // STATE: B에서 고른 레시피·A 선택 재료 → C 제목·사진·재료·정적 단계
-    final available = selectedIngredients.toSet();
-    final owned = recipe.ingredients.where(available.contains).toList();
+    final available = selectedIngredients.map(ingredientKey).toSet();
+    final owned = recipe.ingredients
+        .where((name) => available.contains(ingredientKey(name)))
+        .toList();
     final missing = recipe.ingredients
-        .where((name) => !available.contains(name))
+        .where((name) => !available.contains(ingredientKey(name)))
         .toList();
     final steps = _demoSteps[recipe.title] ?? const <String>[];
     final theme = Theme.of(context);
